@@ -1,0 +1,237 @@
+<div class="container mt-4">
+  <h2>Horaires des visites</h2>
+
+  <div class="row mt-3 mb-3">
+    <div class="col-6 d-flex flex-wrap gap-2 justify-content-start">
+      <button class="btn btn-outline-warning rounded p-3 fs-5" (click)="goBack()" aria-label="Retour" title="Retour">
+        <i class="bi bi-arrow-90deg-left" aria-hidden="true"></i>
+        <span class="visually-hidden">Retour</span>
+      </button>
+    </div>
+    <div class="col-6 d-flex flex-wrap gap-2 justify-content-end">
+      <button class="btn btn-primary rounded p-3 fs-5" (click)="addNew()" aria-label="Nouveau" title="Nouveau">
+        <i class="bi bi-plus-circle-dotted" aria-hidden="true"></i>
+        <span class="visually-hidden">Nouveau</span>
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success mt-3 rounded">{{ successMessage }}</div>
+  <div *ngIf="errorMessage" class="alert alert-danger mt-3 rounded">{{ errorMessage }}</div>
+  <div *ngIf="isEditing" class="card mb-4 p-3 rounded">
+    <form (ngSubmit)="onSubmit()" #visitForm="ngForm" novalidate>
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label for="visitorId" class="form-label">Visiteur <span class="text-danger">*</span></label>
+          <select id="visitorId" class="form-select" [(ngModel)]="newVisit.visitorId" (ngModelChange)="onVisitorChange($event)" name="visitorId" required>
+            <option [ngValue]="null" disabled>Choisir un visiteur</option>
+            <option *ngFor="let v of visitors" [ngValue]="v.id">{{ v.lastName }} {{ v.firstName }}</option>
+          </select>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label for="visitTypeId" class="form-label">Visite <span class="text-danger">*</span></label>
+          <select id="visitTypeId" class="form-select" [(ngModel)]="newVisit.VisitTypeId" (ngModelChange)="onVisitTypeChange($event)" name="VisitTypeId" required>
+            <option [ngValue]="null" disabled>Choisir une visite</option>
+            <option *ngFor="let v of visitTypes" [ngValue]="v.id">{{ v.name }}</option>
+          </select>
+        </div>
+        <div class="col-md-4 mb-3">
+          <label for="directionId" class="form-label">Direction <span class="text-danger">*</span></label>
+          <select id="directionId" class="form-select" [(ngModel)]="newVisit.directionId" (ngModelChange)="onDirectionChange($event)" name="directionId" required>
+            <option [ngValue]="null" disabled>Choisir une direction</option>
+            <option *ngFor="let d of directions" [ngValue]="d.id">{{ d.name }}</option>
+          </select>
+          <small class="text-muted" *ngIf="directions.length === 0">Aucune direction disponible</small>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label for="day" class="form-label">Jour <span class="text-danger">*</span></label>
+          <input id="day" type="date" class="form-control" [(ngModel)]="newVisit.day" name="day" required />
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <label for="time" class="form-label">Heure <span class="text-danger">*</span></label>
+          <input id="time" type="time" class="form-control" [(ngModel)]="newVisit.time" name="time" required />
+        </div>
+
+        <div class="col-md-12 mb-3">
+          <label for="description" class="form-label">Description</label>
+          <textarea id="description" class="form-control" rows="3" [(ngModel)]="newVisit.description" name="description"></textarea>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between">
+        <button type="button" class="btn btn-primary rounded p-3 fs-5" (click)="onSubmit()">
+          <i class="bi bi-floppy"></i> {{ isNew ? 'Ajouter' : 'Modifier' }}
+        </button>
+        <button type="button" class="btn btn-outline-warning rounded p-3 fs-5" (click)="cancel()">
+          <i class="bi bi-x-octagon"></i> Annuler
+        </button>
+      </div>
+    </form>
+  </div>
+  <div class="row mb-3 g-0 align-items-center" *ngIf="!isEditing">
+    <div class="col-auto d-flex align-items-center">
+      <select id="pageSize" class="form-select w-auto py-3 rounded mr-1cm" [(ngModel)]="pageSize" (change)="changePageSize(pageSize)" aria-label="Taille de page">
+        <option *ngFor="let size of pageSizes" [value]="size">{{ size }}</option>
+      </select>
+    </div>
+    <div class="col">
+      <input type="text" class="form-control rounded py-3" placeholder="Rechercher ..." [(ngModel)]="searchQuery" (input)="filterVisit()"/>
+    </div>
+  </div>
+  <table class="table table-striped" *ngIf="!isEditing">
+    <thead>
+      <tr class="border-top">
+        <th (click)="sortData('day')" class="sortable-header position-relative text-start">
+          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
+            <span>Jour</span>
+            <span class="d-flex flex-column gap-0" style="line-height: 1;">
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-up-fill text-dark': sortColumn === 'day' && sortDirection === 'asc',
+                   'bi-caret-up text-muted': sortColumn !== 'day' || sortDirection !== 'asc'
+                 }"></i>
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-down-fill text-dark': sortColumn === 'day' && sortDirection === 'desc',
+                   'bi-caret-down text-muted': sortColumn !== 'day' || sortDirection !== 'desc'
+                 }"></i>
+            </span>
+          </div>
+        </th>
+        <th (click)="sortData('time')" class="sortable-header position-relative text-start">
+          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
+            <span>Heure</span>
+            <span class="d-flex flex-column gap-0" style="line-height: 1;">
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-up-fill text-dark': sortColumn === 'time' && sortDirection === 'asc',
+                   'bi-caret-up text-muted': sortColumn !== 'time' || sortDirection !== 'asc'
+                 }"></i>
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-down-fill text-dark': sortColumn === 'time' && sortDirection === 'desc',
+                   'bi-caret-down text-muted': sortColumn !== 'time' || sortDirection !== 'desc'
+                 }"></i>
+            </span>
+          </div>
+        </th>
+        <th (click)="sortData('visitorName')" class="sortable-header position-relative text-start">
+          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
+            <span>Visiteur</span>
+            <span class="d-flex flex-column gap-0" style="line-height: 1;">
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-up-fill text-dark': sortColumn === 'visitorName' && sortDirection === 'asc',
+                   'bi-caret-up text-muted': sortColumn !== 'visitorName' || sortDirection !== 'asc'
+                 }"></i>
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-down-fill text-dark': sortColumn === 'visitorName' && sortDirection === 'desc',
+                   'bi-caret-down text-muted': sortColumn !== 'visitorName' || sortDirection !== 'desc'
+                 }"></i>
+            </span>
+          </div>
+        </th>
+        <th (click)="sortData('visitName')" class="sortable-header position-relative text-start">
+          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
+            <span>Visite</span>
+            <span class="d-flex flex-column gap-0" style="line-height: 1;">
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-up-fill text-dark': sortColumn === 'visitName' && sortDirection === 'asc',
+                   'bi-caret-up text-muted': sortColumn !== 'visitName' || sortDirection !== 'asc'
+                 }"></i>
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-down-fill text-dark': sortColumn === 'visitName' && sortDirection === 'desc',
+                   'bi-caret-down text-muted': sortColumn !== 'visitName' || sortDirection !== 'desc'
+                 }"></i>
+            </span>
+          </div>
+        </th>
+        <th (click)="sortData('directionName')" class="sortable-header position-relative text-start">
+          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
+            <span>Direction</span>
+            <span class="d-flex flex-column gap-0" style="line-height: 1;">
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-up-fill text-dark': sortColumn === 'directionName' && sortDirection === 'asc',
+                   'bi-caret-up text-muted': sortColumn !== 'directionName' || sortDirection !== 'asc'
+                 }"></i>
+              <i class="bi"
+                 [ngClass]="{
+                   'bi-caret-down-fill text-dark': sortColumn === 'directionName' && sortDirection === 'desc',
+                   'bi-caret-down text-muted': sortColumn !== 'directionName' || sortDirection !== 'desc'
+                 }"></i>
+            </span>
+          </div>
+        </th>
+        <th>Description</th>
+        <th class="text-end pe-4">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let v of visits; let i = index">
+        <td>{{ v.day | date:'yyyy-MM-dd' }}</td>
+        <td>{{ v.time }}</td>
+        <td>{{ v.visitorName || 'Non spécifié' }}</td>
+        <td>{{ v.visitName || 'Non spécifiée' }}</td>
+        <td>{{ v.directionName || 'Non spécifiée' }}</td>
+        <td>{{ v.description || '-' }}</td>
+        <td>
+          <div class="dropdown float-end">
+            <button class="btn btn-primary dropdown-toggle rounded p-2"
+                    type="button"
+                    [id]="'dropdownMenuButton' + i"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    aria-label="Actions"
+                    title="Actions">
+              <i class="bi bi-gear" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu" [attr.aria-labelledby]="'dropdownMenuButton' + i">
+              <li><a class="dropdown-item" style="cursor: pointer" (click)="edit(v)">Afficher / Modifier</a></li>
+              <li><a class="dropdown-item" style="cursor: pointer" (click)="openDeleteModal(v)">Supprimer</a></li>
+            </ul>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="d-flex justify-content-center align-items-center mt-3 mb-5" *ngIf="!isEditing && totalPages > 1">
+    <nav>
+      <ul class="pagination mb-0">
+        <li class="page-item" [class.disabled]="page === 1">
+          <button class="page-link p-3" (click)="changePage(page - 1)">Précédent</button>
+        </li>
+        <li class="page-item" *ngFor="let p of totalPagesArray()" [class.active]="p === page">
+          <button class="page-link p-3" (click)="changePage(p)">{{ p }}</button>
+        </li>
+        <li class="page-item" [class.disabled]="page === totalPages">
+          <button class="page-link p-3" (click)="changePage(page + 1)">Suivant</button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+  <div *ngIf="visitToDelete" class="modal fade show d-block" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Confirmation</h5>
+          <button type="button" class="btn-close" (click)="visitToDelete=null"></button>
+        </div>
+        <div class="modal-body">
+          Supprimer l'horaire <strong>{{ visitToDelete.day | date:'yyyy-MM-dd' }} - {{ visitToDelete.time }}</strong> ?
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="visitToDelete=null">Annuler</button>
+          <button type="button" class="btn btn-danger" (click)="confirmDelete()">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
