@@ -1,5 +1,5 @@
 <div class="container mt-4">
-  <h2>Horaires des visites</h2>
+  <h2>GESTION DES VISITES</h2>
 
   <div class="row mt-3 mb-3">
     <div class="col-6 d-flex flex-wrap gap-2 justify-content-start">
@@ -18,9 +18,12 @@
 
   <div *ngIf="successMessage" class="alert alert-success mt-3 rounded">{{ successMessage }}</div>
   <div *ngIf="errorMessage" class="alert alert-danger mt-3 rounded">{{ errorMessage }}</div>
+
   <div *ngIf="isEditing" class="card mb-4 p-3 rounded">
     <form (ngSubmit)="onSubmit()" #visitForm="ngForm" novalidate>
       <div class="row">
+
+        <!-- Visiteur -->
         <div class="col-md-4 mb-3">
           <label for="visitorId" class="form-label">Visiteur <span class="text-danger">*</span></label>
           <select id="visitorId" class="form-select" [(ngModel)]="newVisit.visitorId" (ngModelChange)="onVisitorChange($event)" name="visitorId" required>
@@ -29,6 +32,7 @@
           </select>
         </div>
 
+        <!-- Visite -->
         <div class="col-md-4 mb-3">
           <label for="visitTypeId" class="form-label">Visite <span class="text-danger">*</span></label>
           <select id="visitTypeId" class="form-select" [(ngModel)]="newVisit.VisitTypeId" (ngModelChange)="onVisitTypeChange($event)" name="VisitTypeId" required>
@@ -36,6 +40,8 @@
             <option *ngFor="let v of visitTypes" [ngValue]="v.id">{{ v.name }}</option>
           </select>
         </div>
+
+        <!-- Direction -->
         <div class="col-md-4 mb-3">
           <label for="directionId" class="form-label">Direction <span class="text-danger">*</span></label>
           <select id="directionId" class="form-select" [(ngModel)]="newVisit.directionId" (ngModelChange)="onDirectionChange($event)" name="directionId" required>
@@ -45,20 +51,81 @@
           <small class="text-muted" *ngIf="directions.length === 0">Aucune direction disponible</small>
         </div>
 
+        <!-- Responsable -->
         <div class="col-md-4 mb-3">
-          <label for="day" class="form-label">Jour <span class="text-danger">*</span></label>
-          <input id="day" type="date" class="form-control" [(ngModel)]="newVisit.day" name="day" required />
+          <label for="employeeId" class="form-label">Responsable <span class="text-danger">*</span></label>
+          <select
+            id="employeeId"
+            class="form-select"
+            [(ngModel)]="newVisit.employeeId"
+            (ngModelChange)="onEmployeeChange($event)"
+            name="employeeId"
+            required
+            [disabled]="!newVisit.directionId">
+            <option [ngValue]="null" disabled>
+              {{ !newVisit.directionId ? 'Choisir d\'abord une direction' : 'Choisir un responsable' }}
+            </option>
+            <option *ngFor="let e of filteredEmployees" [ngValue]="e.id">{{ e.lastName }} {{ e.firstName }}</option>
+          </select>
+          <small class="text-muted" *ngIf="newVisit.directionId && filteredEmployees.length === 0">
+            Aucun employé dans cette direction
+          </small>
         </div>
 
+        <!-- Date début -->
         <div class="col-md-4 mb-3">
-          <label for="time" class="form-label">Heure <span class="text-danger">*</span></label>
-          <input id="time" type="time" class="form-control" [(ngModel)]="newVisit.time" name="time" required />
+          <label class="form-label">Date début <span class="text-danger">*</span></label>
+          <div class="date-oval-wrapper">
+            <div class="date-oval">
+              <span class="date-oval-label">Planifié</span>
+              <input
+                type="datetime-local"
+                class="date-oval-input"
+                [(ngModel)]="newVisit.startPlanned"
+                name="startPlanned"
+                required />
+            </div>
+            <div class="date-oval">
+              <span class="date-oval-label">Effectif</span>
+              <input
+                type="datetime-local"
+                class="date-oval-input"
+                [(ngModel)]="newVisit.startActual"
+                name="startActual" />
+            </div>
+          </div>
         </div>
 
+        <!-- Date fin -->
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Date fin <span class="text-danger">*</span></label>
+          <div class="date-oval-wrapper">
+            <div class="date-oval">
+              <span class="date-oval-label">Planifié</span>
+              <input
+                type="datetime-local"
+                class="date-oval-input"
+                [(ngModel)]="newVisit.endPlanned"
+                name="endPlanned"
+                required />
+            </div>
+            <div class="date-oval">
+              <span class="date-oval-label">Effectif</span>
+              <input
+                type="datetime-local"
+                class="date-oval-input"
+                [(ngModel)]="newVisit.endActual"
+                name="endActual" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
         <div class="col-md-12 mb-3">
           <label for="description" class="form-label">Description</label>
           <textarea id="description" class="form-control" rows="3" [(ngModel)]="newVisit.description" name="description"></textarea>
         </div>
+
       </div>
 
       <div class="d-flex justify-content-between">
@@ -71,6 +138,8 @@
       </div>
     </form>
   </div>
+
+  <!-- Filtre et pagination -->
   <div class="row mb-3 g-0 align-items-center" *ngIf="!isEditing">
     <div class="col-auto d-flex align-items-center">
       <select id="pageSize" class="form-select w-auto py-3 rounded mr-1cm" [(ngModel)]="pageSize" (change)="changePageSize(pageSize)" aria-label="Taille de page">
@@ -81,105 +150,89 @@
       <input type="text" class="form-control rounded py-3" placeholder="Rechercher ..." [(ngModel)]="searchQuery" (input)="filterVisit()"/>
     </div>
   </div>
+
+  <!-- Table -->
   <table class="table table-striped" *ngIf="!isEditing">
     <thead>
       <tr class="border-top">
-        <th (click)="sortData('day')" class="sortable-header position-relative text-start">
-          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
-            <span>Jour</span>
-            <span class="d-flex flex-column gap-0" style="line-height: 1;">
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-up-fill text-dark': sortColumn === 'day' && sortDirection === 'asc',
-                   'bi-caret-up text-muted': sortColumn !== 'day' || sortDirection !== 'asc'
-                 }"></i>
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-down-fill text-dark': sortColumn === 'day' && sortDirection === 'desc',
-                   'bi-caret-down text-muted': sortColumn !== 'day' || sortDirection !== 'desc'
-                 }"></i>
-            </span>
-          </div>
+
+        <!-- Date début -->
+        <th class="text-start">
+          <span>Date début</span>
         </th>
-        <th (click)="sortData('time')" class="sortable-header position-relative text-start">
-          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
-            <span>Heure</span>
-            <span class="d-flex flex-column gap-0" style="line-height: 1;">
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-up-fill text-dark': sortColumn === 'time' && sortDirection === 'asc',
-                   'bi-caret-up text-muted': sortColumn !== 'time' || sortDirection !== 'asc'
-                 }"></i>
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-down-fill text-dark': sortColumn === 'time' && sortDirection === 'desc',
-                   'bi-caret-down text-muted': sortColumn !== 'time' || sortDirection !== 'desc'
-                 }"></i>
-            </span>
-          </div>
+
+        <!-- Date fin -->
+        <th class="text-start">
+          <span>Date fin</span>
         </th>
+
         <th (click)="sortData('visitorName')" class="sortable-header position-relative text-start">
           <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
             <span>Visiteur</span>
             <span class="d-flex flex-column gap-0" style="line-height: 1;">
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-up-fill text-dark': sortColumn === 'visitorName' && sortDirection === 'asc',
-                   'bi-caret-up text-muted': sortColumn !== 'visitorName' || sortDirection !== 'asc'
-                 }"></i>
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-down-fill text-dark': sortColumn === 'visitorName' && sortDirection === 'desc',
-                   'bi-caret-down text-muted': sortColumn !== 'visitorName' || sortDirection !== 'desc'
-                 }"></i>
+              <i class="bi" [ngClass]="{'bi-caret-up-fill text-dark': sortColumn === 'visitorName' && sortDirection === 'asc', 'bi-caret-up text-muted': sortColumn !== 'visitorName' || sortDirection !== 'asc'}"></i>
+              <i class="bi" [ngClass]="{'bi-caret-down-fill text-dark': sortColumn === 'visitorName' && sortDirection === 'desc', 'bi-caret-down text-muted': sortColumn !== 'visitorName' || sortDirection !== 'desc'}"></i>
             </span>
           </div>
         </th>
+
         <th (click)="sortData('visitName')" class="sortable-header position-relative text-start">
           <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
             <span>Visite</span>
             <span class="d-flex flex-column gap-0" style="line-height: 1;">
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-up-fill text-dark': sortColumn === 'visitName' && sortDirection === 'asc',
-                   'bi-caret-up text-muted': sortColumn !== 'visitName' || sortDirection !== 'asc'
-                 }"></i>
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-down-fill text-dark': sortColumn === 'visitName' && sortDirection === 'desc',
-                   'bi-caret-down text-muted': sortColumn !== 'visitName' || sortDirection !== 'desc'
-                 }"></i>
+              <i class="bi" [ngClass]="{'bi-caret-up-fill text-dark': sortColumn === 'visitName' && sortDirection === 'asc', 'bi-caret-up text-muted': sortColumn !== 'visitName' || sortDirection !== 'asc'}"></i>
+              <i class="bi" [ngClass]="{'bi-caret-down-fill text-dark': sortColumn === 'visitName' && sortDirection === 'desc', 'bi-caret-down text-muted': sortColumn !== 'visitName' || sortDirection !== 'desc'}"></i>
             </span>
           </div>
         </th>
+
         <th (click)="sortData('directionName')" class="sortable-header position-relative text-start">
           <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
             <span>Direction</span>
             <span class="d-flex flex-column gap-0" style="line-height: 1;">
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-up-fill text-dark': sortColumn === 'directionName' && sortDirection === 'asc',
-                   'bi-caret-up text-muted': sortColumn !== 'directionName' || sortDirection !== 'asc'
-                 }"></i>
-              <i class="bi"
-                 [ngClass]="{
-                   'bi-caret-down-fill text-dark': sortColumn === 'directionName' && sortDirection === 'desc',
-                   'bi-caret-down text-muted': sortColumn !== 'directionName' || sortDirection !== 'desc'
-                 }"></i>
+              <i class="bi" [ngClass]="{'bi-caret-up-fill text-dark': sortColumn === 'directionName' && sortDirection === 'asc', 'bi-caret-up text-muted': sortColumn !== 'directionName' || sortDirection !== 'asc'}"></i>
+              <i class="bi" [ngClass]="{'bi-caret-down-fill text-dark': sortColumn === 'directionName' && sortDirection === 'desc', 'bi-caret-down text-muted': sortColumn !== 'directionName' || sortDirection !== 'desc'}"></i>
             </span>
           </div>
         </th>
+
+        <th (click)="sortData('employeeName')" class="sortable-header position-relative text-start">
+          <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
+            <span>Responsable</span>
+            <span class="d-flex flex-column gap-0" style="line-height: 1;">
+              <i class="bi" [ngClass]="{'bi-caret-up-fill text-dark': sortColumn === 'employeeName' && sortDirection === 'asc', 'bi-caret-up text-muted': sortColumn !== 'employeeName' || sortDirection !== 'asc'}"></i>
+              <i class="bi" [ngClass]="{'bi-caret-down-fill text-dark': sortColumn === 'employeeName' && sortDirection === 'desc', 'bi-caret-down text-muted': sortColumn !== 'employeeName' || sortDirection !== 'desc'}"></i>
+            </span>
+          </div>
+        </th>
+
         <th>Description</th>
         <th class="text-end pe-4">Actions</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let v of visits; let i = index">
-        <td>{{ v.day | date:'yyyy-MM-dd' }}</td>
-        <td>{{ v.time }}</td>
+
+        <!-- Date début -->
+    <td>
+      <div class="date-oval-badge">
+          <span class="badge rounded-pill bg-primary">Planifié : {{ v.startPlanned | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span class="badge rounded-pill bg-warning">Effectif : {{ v.startActual ? (v.startActual | date:'dd/MM/yyyy HH:mm') : '-' }}</span>
+      </div>
+    </td>
+    
+        <!-- Date fin -->
+    <td>
+      <div class="date-oval-badge">
+          <span class="badge rounded-pill bg-primary">Planifié : {{ v.endPlanned | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span class="badge rounded-pill bg-warning">Effectif : {{ v.endActual ? (v.endActual | date:'dd/MM/yyyy HH:mm') : '-' }}</span>
+        </div>
+    </td>
+
         <td>{{ v.visitorName || 'Non spécifié' }}</td>
         <td>{{ v.visitName || 'Non spécifiée' }}</td>
         <td>{{ v.directionName || 'Non spécifiée' }}</td>
+        <td>{{ v.employeeName || '-' }}</td>
         <td>{{ v.description || '-' }}</td>
         <td>
           <div class="dropdown float-end">
@@ -201,6 +254,8 @@
       </tr>
     </tbody>
   </table>
+
+  <!-- Pagination -->
   <div class="d-flex justify-content-center align-items-center mt-3 mb-5" *ngIf="!isEditing && totalPages > 1">
     <nav>
       <ul class="pagination mb-0">
@@ -216,6 +271,8 @@
       </ul>
     </nav>
   </div>
+
+  <!-- Modal suppression -->
   <div *ngIf="visitToDelete" class="modal fade show d-block" tabindex="-1">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -224,7 +281,7 @@
           <button type="button" class="btn-close" (click)="visitToDelete=null"></button>
         </div>
         <div class="modal-body">
-          Supprimer l'horaire <strong>{{ visitToDelete.day | date:'yyyy-MM-dd' }} - {{ visitToDelete.time }}</strong> ?
+          Supprimer la visite du <strong>{{ visitToDelete.startPlanned | date:'dd/MM/yyyy HH:mm' }}</strong> ?
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" (click)="visitToDelete=null">Annuler</button>

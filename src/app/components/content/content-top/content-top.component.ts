@@ -14,15 +14,19 @@ import { filter } from 'rxjs/operators';
   styleUrl: './content-top.component.css'
 })
 export class ContentTopComponent implements OnInit {
-  title = "Application Gestion Budget";
+  title = "Application Gestion VISITES";
   logoLink = "";
   userName: string | null = null;
   isMenuOpen = false;
 
   menuItems = [
     { label: 'Accueil', path: '/', icon: 'bi-house' },
-    { label: 'Gestion Sessions', path: '/agb/session', icon: 'bi-calendar2-check' },
+    { label: 'Gestion Sessions', path: '/agv/session', icon: 'bi-calendar2-check' },
+    { label: 'Gestion Visiteurs', path: '/agv/visitors', icon: 'bi-people' },
+    { label: 'Types de Visites', path: '/agv/visit-types', icon: 'bi-card-list' },
+    { label: 'Gestion des Visites', path: '/agv/visit', icon: 'bi-calendar2-check' }
   ];
+
 
   constructor(
     private authService: AuthService,
@@ -45,7 +49,7 @@ export class ContentTopComponent implements OnInit {
   }
 
   private updateLogoLink(currentUrl: string) {
-    if (currentUrl.startsWith('/agb/')) {
+    if (currentUrl.startsWith('/agv/')) {
       this.logoLink = '';
     } else {
       this.logoLink = this.authAppUrl;

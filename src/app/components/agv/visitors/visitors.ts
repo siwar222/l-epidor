@@ -10,9 +10,9 @@ interface Visitor {
   id?: string;
   firstName: string;
   lastName: string;
-  mobileNumber:string;
+  cin: string;
   email: string;
-  hasDependencies?:boolean;
+  hasDependencies?: boolean;
 }
 
 interface PaginatedResponse<T> {
@@ -45,7 +45,7 @@ export class VisitorsComponent implements OnInit {
   private deleteModal: bootstrap.Modal | null = null;
   private hasDependenciesDeleteModal: bootstrap.Modal | null = null;
 
-  visitor: Visitor = { id: '', firstName: '', lastName: '', mobileNumber: '', email: '', hasDependencies: false };
+  visitor: Visitor = { id: '', firstName: '', lastName: '', cin: '', email: '', hasDependencies: false };
   isEditing = false;
   isNew = true;
 
@@ -137,7 +137,8 @@ export class VisitorsComponent implements OnInit {
   addNew() {
     this.isNew = true;
     this.isEditing = true;
-    this.visitor = { id: '', firstName: '', lastName: '', mobileNumber: '', email: '', hasDependencies: false };  }
+    this.visitor = { id: '', firstName: '', lastName: '', cin: '', email: '', hasDependencies: false };
+  }
 
   edit(visitor: Visitor) {
     this.isNew = false;
@@ -149,7 +150,23 @@ export class VisitorsComponent implements OnInit {
     this.isEditing = false;
   }
 
+  // Bloquer toute touche non numérique
+  onlyNumbers(event: KeyboardEvent): boolean {
+    return event.charCode >= 48 && event.charCode <= 57;
+  }
+
+  // Valider que le CIN a exactement 3 chiffres
+  isCinValid(): boolean {
+    return /^[0-9]{3}$/.test(this.visitor.cin);
+  }
+
   onSubmit() {
+    if (!this.isCinValid()) {
+      this.errorMessage = 'Les 3 derniers chiffres du CIN sont obligatoires (exactement 3 chiffres).';
+      setTimeout(() => (this.errorMessage = null), 4000);
+      return;
+    }
+
     if (this.isNew) {
       delete this.visitor.id;
       this.apiService.create(this.module, this.visitor).subscribe({
@@ -172,7 +189,7 @@ export class VisitorsComponent implements OnInit {
 
   private handleSuccess(isNew: boolean, visitor: Visitor): void {
     if (isNew) {
-      this.allVisitors.unshift(visitor); 
+      this.allVisitors.unshift(visitor);
     } else if (visitor && visitor.id) {
       const index = this.allVisitors.findIndex(v => v.id === visitor.id);
       if (index !== -1) this.allVisitors[index] = { ...visitor };

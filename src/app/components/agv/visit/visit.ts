@@ -9,12 +9,18 @@ export interface Visit {
   id?: string;
   day: string;
   time: string;
+  startPlanned?: string;
+  startActual?: string;
+  endPlanned?: string;
+  endActual?: string;
   directionId: string | null;
   directionName?: string;
-  visitorId: string | number | null; 
+  visitorId: string | number | null;
   visitorName?: string;
-  VisitTypeId: string | number | null; 
+  VisitTypeId: string | number | null;
   visitName?: string;
+  employeeId: string | null;
+  employeeName?: string;
   description?: string;
 }
 
@@ -28,13 +34,19 @@ export interface Visit {
 export class VisitComponent implements OnInit {
 
   visits: Visit[] = [];
-  allVisits: Visit[] = []; 
-  newVisit: Visit = { day: '', time: '', directionId: null, visitorId: null, VisitTypeId: null, description: '' };
+  allVisits: Visit[] = [];
+  newVisit: Visit = {
+    day: '', time: '',
+    startPlanned: '', startActual: '', endPlanned: '', endActual: '',
+    directionId: null, visitorId: null, VisitTypeId: null, employeeId: null, description: ''
+  };
   visitToDelete: Visit | null = null;
 
   directions: { id: string; name: string }[] = [];
   visitors: { id: string | number; lastName: string; firstName: string }[] = [];
   visitTypes: { id: string | number; name: string }[] = [];
+  allEmployees: { id: string; firstName: string; lastName: string; directionId: string }[] = [];
+  filteredEmployees: { id: string; firstName: string; lastName: string }[] = [];
   editingIndex: number | null = null;
 
   page: number = 1;
@@ -55,13 +67,15 @@ export class VisitComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadDirections();
+    this.loadEmployees();
     this.loadVisitors();
     this.loadVisitTypes();
     setTimeout(() => {
       this.loadVisits();
     }, 1000);
   }
- loadDirections(): void {
+
+  loadDirections(): void {
     this.authService.getAll('directions').subscribe({
       next: (res: any) => {
         const items = Array.isArray(res.items) ? res.items : (Array.isArray(res) ? res : []);
@@ -74,12 +88,27 @@ export class VisitComponent implements OnInit {
     });
   }
 
+  loadEmployees(): void {
+    this.authService.getAll('users').subscribe({
+      next: (res: any) => {
+        const items = Array.isArray(res.items) ? res.items : (Array.isArray(res) ? res : []);
+        this.allEmployees = items.map((u: any) => ({
+          id: String(u.id || u.Id || ''),
+          firstName: u.firstName || u.FirstName || '',
+          lastName: u.lastName || u.LastName || '',
+          directionId: String(u.directionId || u.DirectionId || '')
+        }));
+      },
+      error: (err) => { console.error('Erreur employés:', err); this.allEmployees = []; }
+    });
+  }
+
   loadVisitors(): void {
     this.apiService.getAll('visitors').subscribe({
       next: (res: any) => {
         const items = Array.isArray(res.items) ? res.items : [];
         this.visitors = items.map((v: any) => ({
-          id: v.id || v.Id || '', 
+          id: v.id || v.Id || '',
           lastName: v.nom || v.lastName || '',
           firstName: v.prenom || v.firstName || ''
         }));
@@ -93,7 +122,7 @@ export class VisitComponent implements OnInit {
       next: (res: any) => {
         const items = Array.isArray(res.items) ? res.items : [];
         this.visitTypes = items.map((v: any) => ({
-          id: v.IdGuid || v.id || '', 
+          id: v.IdGuid || v.id || '',
           name: v.name || ''
         }));
       },
@@ -112,42 +141,58 @@ export class VisitComponent implements OnInit {
       error: (err) => console.error('Erreur visites:', err)
     });
   }
+
   private normalizeVisit(v: any): Visit {
     const dateTime = v.dateTime || v.DateTime ? new Date(v.dateTime || v.DateTime) : new Date();
     const day = dateTime.toISOString().split('T')[0];
     const time = dateTime.toTimeString().split(' ')[0].substring(0, 5);
+
+    const toLocal = (val: any) => {
+      if (!val) return '';
+      const date = new Date(val);
+      const offset = date.getTimezoneOffset() * 60000;
+      return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+    };
+
     const visitorId = v.visitorId || v.VisitorId || null;
     const directionId = v.directionId || v.DirectionId || null;
     const visitTypeId = v.visitTypeId || v.VisitTypeId || null;
+    const employeeId = v.employeeId || v.EmployeeId || null;
 
     const visitorFromList = this.visitors.find(vis => String(vis.id || '').toLowerCase().trim() === String(visitorId || '').toLowerCase().trim());
     const directionFromList = this.directions.find(d => String(d.id || '').toLowerCase().trim() === String(directionId || '').toLowerCase().trim());
     const visitTypeFromList = this.visitTypes.find(vt => String(vt.id || '').toLowerCase().trim() === String(visitTypeId || '').toLowerCase().trim());
+    const employeeFromList = this.allEmployees.find(e => String(e.id || '').toLowerCase().trim() === String(employeeId || '').toLowerCase().trim());
 
     return {
       id: v.id || v.Id || '',
-      day,
-      time,
+      day, time,
+      startPlanned: toLocal(v.startPlanned || v.StartPlanned),
+      startActual:  toLocal(v.startActual  || v.StartActual),
+      endPlanned:   toLocal(v.endPlanned   || v.EndPlanned),
+      endActual:    toLocal(v.endActual    || v.EndActual),
       directionId: String(directionId || ''),
       directionName: v.directionName || v.DirectionName || (directionFromList ? directionFromList.name : 'Non spécifiée'),
       visitorId,
       visitorName: v.visitorName || v.VisitorName || (visitorFromList ? `${visitorFromList.lastName} ${visitorFromList.firstName}` : 'Non spécifié'),
       VisitTypeId: visitTypeId,
       visitName: v.visitTypeName || v.VisitTypeName || (visitTypeFromList ? visitTypeFromList.name : 'Non spécifiée'),
+      employeeId: employeeId ? String(employeeId) : null,
+      employeeName: v.employeeName || v.EmployeeName || (employeeFromList ? `${employeeFromList.lastName} ${employeeFromList.firstName}` : ''),
       description: v.description || v.Description || ''
     };
   }
 
   addVisit(): void {
     if (!this.validateVisit()) return;
-
     const payload = this.buildPayload(this.newVisit);
     this.apiService.create('Visit', payload).subscribe({
       next: () => {
         setTimeout(() => this.loadVisits(), 300);
-        this.successMessage = 'Visit ajouté avec succès!';
+        this.successMessage = 'Visite ajoutée avec succès!';
         this.errorMessage = '';
         this.cancelEdit();
+        setTimeout(() => this.successMessage = '', 5000);
       },
       error: (err) => { this.errorMessage = err.error?.message || 'Erreur lors de la sauvegarde.'; this.successMessage = ''; }
     });
@@ -159,9 +204,10 @@ export class VisitComponent implements OnInit {
     this.apiService.update('Visit', this.newVisit.id, payload).subscribe({
       next: () => {
         setTimeout(() => this.loadVisits(), 300);
-        this.successMessage = 'Visit modifié avec succès!';
+        this.successMessage = 'Visite modifiée avec succès!';
         this.errorMessage = '';
         this.cancelEdit();
+        setTimeout(() => this.successMessage = '', 5000);
       },
       error: (err) => { this.errorMessage = err.error?.message || 'Erreur lors de la modification.'; this.successMessage = ''; }
     });
@@ -173,8 +219,9 @@ export class VisitComponent implements OnInit {
     this.apiService.delete('Visit', visit.id).subscribe({
       next: () => {
         this.visits.splice(i, 1);
-        this.successMessage = 'Visit supprimé avec succès!';
+        this.successMessage = 'Visite supprimée avec succès!';
         this.errorMessage = '';
+        setTimeout(() => this.successMessage = '', 5000);
       },
       error: () => { this.errorMessage = 'Erreur lors de la suppression.'; this.successMessage = ''; }
     });
@@ -200,13 +247,13 @@ export class VisitComponent implements OnInit {
           (v.visitorName?.toLowerCase().includes(query) ?? false) ||
           (v.visitName?.toLowerCase().includes(query) ?? false) ||
           (v.directionName?.toLowerCase().includes(query) ?? false) ||
-          (v.day?.toLowerCase().includes(query) ?? false) ||
-          (v.time?.toLowerCase().includes(query) ?? false)
+          (v.employeeName?.toLowerCase().includes(query) ?? false) ||
+          (v.startPlanned?.toLowerCase().includes(query) ?? false) ||
+          (v.endPlanned?.toLowerCase().includes(query) ?? false)
         )
       : [...this.allVisits];
 
     this.sortVisits();
-
     if (resetPage) this.page = 1;
   }
 
@@ -221,19 +268,14 @@ export class VisitComponent implements OnInit {
     const dir = this.sortDirection === 'asc' ? 1 : -1;
     const col = this.sortColumn;
 
-    const toTime = (t: string | undefined) => {
-      if (!t) return 0;
-      const [h, m] = t.split(':').map(n => Number(n));
-      return (h || 0) * 60 + (m || 0);
-    };
-
     const getValue = (v: Visit) => {
       switch (col) {
-        case 'day': return v.day ? new Date(v.day).getTime() : 0;
-        case 'time': return toTime(v.time);
-        case 'visitorName': return (v.visitorName || '').toLowerCase();
-        case 'visitName': return (v.visitName || '').toLowerCase();
-        case 'directionName': return (v.directionName || '').toLowerCase();
+        case 'startPlanned': return v.startPlanned ? new Date(v.startPlanned).getTime() : 0;
+        case 'endPlanned':   return v.endPlanned   ? new Date(v.endPlanned).getTime()   : 0;
+        case 'visitorName':  return (v.visitorName  || '').toLowerCase();
+        case 'visitName':    return (v.visitName    || '').toLowerCase();
+        case 'directionName':return (v.directionName|| '').toLowerCase();
+        case 'employeeName': return (v.employeeName || '').toLowerCase();
         default: return '';
       }
     };
@@ -252,8 +294,9 @@ export class VisitComponent implements OnInit {
     if (!this.newVisit.visitorId) missingFields.push('Visiteur');
     if (!this.newVisit.VisitTypeId) missingFields.push('Visite');
     if (!this.newVisit.directionId) missingFields.push('Direction');
-    if (!this.newVisit.day?.trim()) missingFields.push('Jour');
-    if (!this.newVisit.time?.trim()) missingFields.push('Heure');
+    if (!this.newVisit.employeeId) missingFields.push('Employé');
+    if (!this.newVisit.startPlanned?.trim()) missingFields.push('Date début planifié');
+    if (!this.newVisit.endPlanned?.trim()) missingFields.push('Date fin planifié');
 
     if (missingFields.length) {
       this.errorMessage = `Veuillez remplir tous les champs obligatoires. Champs manquants: ${missingFields.join(', ')}`;
@@ -264,90 +307,113 @@ export class VisitComponent implements OnInit {
   }
 
   private buildPayload(v: Visit): any {
-    const [hoursStr, minutesStr] = v.time.split(':');
-    const dateTime = new Date(v.day);
-    dateTime.setHours(Number(hoursStr) || 0, Number(minutesStr) || 0, 0, 0);
+    const toISOLocal = (dateStr: string | undefined): string | null => {
+      if (!dateStr) return null;
+      const date = new Date(dateStr);
+      const offset = date.getTimezoneOffset() * 60000;
+      return new Date(date.getTime() - offset).toISOString();
+    };
+
     return {
-      DateTime: dateTime.toISOString(),
+      StartPlanned: toISOLocal(v.startPlanned),
+      StartActual: toISOLocal(v.startActual),
+      EndPlanned: toISOLocal(v.endPlanned),
+      EndActual: toISOLocal(v.endActual),
       DirectionId: String(v.directionId),
       VisitorId: String(v.visitorId),
       VisitTypeId: String(v.VisitTypeId),
+      EmployeeId: v.employeeId ? String(v.employeeId) : null, 
       Description: v.description || ''
     };
   }
-resetForm(): void {
-  this.newVisit = {
-    day: '',
-    time: '',
-    directionId: null,
-    visitorId: null,
-    VisitTypeId: null,
-    description: ''
-  };
-}
 
-cancelEdit(): void {
-  this.isEditing = false;
-  this.isNew = true;
-  this.resetForm();
-  this.editingIndex = null;
-}
+  resetForm(): void {
+    this.newVisit = {
+      day: '', time: '',
+      startPlanned: '', startActual: '', endPlanned: '', endActual: '',
+      directionId: null, visitorId: null, VisitTypeId: null, employeeId: null, description: ''
+    };
+    this.filteredEmployees = [];
+  }
 
-cancel(): void {
-  this.cancelEdit();
-  this.successMessage = '';
-  this.errorMessage = '';
-}
+  cancelEdit(): void {
+    this.isEditing = false;
+    this.isNew = true;
+    this.resetForm();
+    this.editingIndex = null;
+  }
 
-addNew(): void {
-  this.isEditing = true;
-  this.isNew = true;
-  this.resetForm();
-}
+  cancel(): void {
+    this.cancelEdit();
+    this.successMessage = '';
+    this.errorMessage = '';
+  }
 
-editVisit(index: number): void {
-  this.newVisit = { ...this.visits[index] };
-  this.isEditing = true;
-  this.isNew = false;
-  this.editingIndex = index;
-}
+  addNew(): void {
+    this.isEditing = true;
+    this.isNew = true;
+    this.resetForm();
+  }
 
-edit(v: Visit): void {
-  const index = this.visits.indexOf(v);
-  if (index !== -1) this.editVisit(index);
-}
-totalPagesArray(): number[] {
-  return Array.from({ length: this.totalPages }, (_, i) => i + 1);
-}
+  editVisit(index: number): void {
+    this.newVisit = { ...this.visits[index] };
+    this.isEditing = true;
+    this.isNew = false;
+    this.editingIndex = index;
+    if (this.newVisit.directionId) {
+      this.filteredEmployees = this.allEmployees.filter(
+        e => e.directionId === String(this.newVisit.directionId).trim()
+      );
+    }
+  }
 
-changePage(page: number): void {
-  if (page >= 1 && page <= this.totalPages) {
-    this.page = page;
+  edit(v: Visit): void {
+    const index = this.visits.indexOf(v);
+    if (index !== -1) this.editVisit(index);
+  }
+
+  totalPagesArray(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  changePage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.page = page;
+      this.loadVisits();
+    }
+  }
+
+  changePageSize(size: number): void {
+    this.pageSize = size;
+    this.page = 1;
     this.loadVisits();
   }
-}
 
-changePageSize(size: number): void {
-  this.pageSize = size;
-  this.page = 1;
-  this.loadVisits();
-}
-onVisitorChange(value: any): void {
-  this.newVisit.visitorId = value ?? null;
-}
+  onVisitorChange(value: any): void { this.newVisit.visitorId = value ?? null; }
+  onVisitTypeChange(value: any): void { this.newVisit.VisitTypeId = value ?? null; }
 
-onVisitTypeChange(value: any): void {
-  this.newVisit.VisitTypeId = value ?? null;
-}
+  onDirectionChange(value: any): void {
+    this.newVisit.directionId = value != null ? String(value).trim() : null;
+    this.newVisit.employeeId = null;
+    if (value) {
+      this.filteredEmployees = this.allEmployees.filter(
+        e => e.directionId === String(value).trim()
+      );
+    } else {
+      this.filteredEmployees = [];
+    }
+  }
 
-onDirectionChange(value: any): void {
-  this.newVisit.directionId = value != null ? String(value).trim() : null;
-}
-onSubmit(): void {
-  if (this.isNew) this.addVisit();
-  else this.updateVisit();
-}
+  onEmployeeChange(value: any): void {
+    this.newVisit.employeeId = value != null ? String(value).trim() : null;
+  }
 
-goBack(): void {
-  this.location.back();
-}}
+  onSubmit(): void {
+    if (this.isNew) this.addVisit();
+    else this.updateVisit();
+  }
+
+  goBack(): void {
+    this.location.back();
+  }
+}

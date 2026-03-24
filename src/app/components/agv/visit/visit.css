@@ -1,4 +1,66 @@
-/* Fixed 1.5cm horizontal gap utility */
-.mr-1cm {
-  margin-right: 1.5cm;
+/* ===== OVALES FORMULAIRE ===== */
+.date-oval-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.date-oval {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid #ced4da;
+  border-radius: 50px;
+  padding: 6px 16px;
+  background-color: #fff;
+  gap: 10px;
+  transition: border-color 0.2s;
+}
+
+.date-oval:focus-within {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+.date-oval-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6c757d;
+  white-space: nowrap;
+  min-width: 58px;
+}
+
+.date-oval-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.88rem;
+  color: #212529;
+  width: 100%;
+  cursor: pointer;
+}
+
+.date-oval-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+/* ===== BADGES TABLEAU ===== */
+.date-oval-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+
+
+
+/* ===== TABLEAU ===== */
+.sortable-header {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable-header:hover {
+  background-color: #f8f9fa;
 }

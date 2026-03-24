@@ -1,6 +1,6 @@
 <div class="container mt-4">
 
-  <h2>Liste des visiteurs</h2>
+  <h2>GESTION DES VISITEURS</h2>
 
   <div class="row mt-3 mb-3">
     <div class="col-6 d-flex flex-wrap gap-2 justify-content-start">
@@ -52,18 +52,21 @@
         </div>
       </div>
 
-      <!-- Téléphone -->
+      <!-- CIN -->
       <div class="mb-3">
-        <label class="form-label">Téléphone</label>
+        <label class="form-label">N&deg;CIN</label>
         <input
           type="text"
           class="form-control rounded"
-          [(ngModel)]="visitor.mobileNumber"
-          name="mobileNumber"
+          [(ngModel)]="visitor.cin"
+          name="cin"
           required
-          #telephone="ngModel" />
-        <div class="text-danger" *ngIf="telephone.invalid && telephone.touched">
-          Le téléphone est requis.
+          maxlength="3"
+          pattern="[0-9]{3}"
+          (keypress)="onlyNumbers($event)"
+          #cin="ngModel" />
+        <div class="text-danger" *ngIf="cin.invalid && cin.touched">
+          Exactement 3 chiffres sont requis.
         </div>
       </div>
 
@@ -92,6 +95,7 @@
       </div>
     </form>
   </div>
+
   <!-- Filtre et pagination -->
   <div class="row mt-5 mb-2" *ngIf="!isEditing">
     <div class="col-2 d-flex flex-wrap gap-2 justify-content-start">
@@ -114,47 +118,47 @@
     <thead>
       <tr class="border-top">
         <!-- Nom -->
-        <th (click)="sortData('nom')" class="sortable-header position-relative text-start">
+        <th (click)="sortData('lastName')" class="sortable-header position-relative text-start">
           <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
             <span>Nom</span>
             <span class="d-flex flex-column gap-0" style="line-height: 1;">
               <i class="bi"
                  [ngClass]="{
-                   'bi-caret-up-fill text-dark': sortColumn === 'nom' && sortDirection === 'asc',
-                   'bi-caret-up text-muted': sortColumn !== 'nom' || sortDirection !== 'asc'
+                   'bi-caret-up-fill text-dark': sortColumn === 'lastName' && sortDirection === 'asc',
+                   'bi-caret-up text-muted': sortColumn !== 'lastName' || sortDirection !== 'asc'
                  }"></i>
               <i class="bi"
                  [ngClass]="{
-                   'bi-caret-down-fill text-dark': sortColumn === 'nom' && sortDirection === 'desc',
-                   'bi-caret-down text-muted': sortColumn !== 'nom' || sortDirection !== 'desc'
+                   'bi-caret-down-fill text-dark': sortColumn === 'lastName' && sortDirection === 'desc',
+                   'bi-caret-down text-muted': sortColumn !== 'lastName' || sortDirection !== 'desc'
                  }"></i>
             </span>
           </div>
         </th>
 
         <!-- Prénom -->
-        <th (click)="sortData('prenom')" class="sortable-header position-relative text-start">
+        <th (click)="sortData('firstName')" class="sortable-header position-relative text-start">
           <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
             <span>Prénom</span>
             <span class="d-flex flex-column gap-0" style="line-height: 1;">
               <i class="bi"
                  [ngClass]="{
-                   'bi-caret-up-fill text-dark': sortColumn === 'prenom' && sortDirection === 'asc',
-                   'bi-caret-up text-muted': sortColumn !== 'prenom' || sortDirection !== 'asc'
+                   'bi-caret-up-fill text-dark': sortColumn === 'firstName' && sortDirection === 'asc',
+                   'bi-caret-up text-muted': sortColumn !== 'firstName' || sortDirection !== 'asc'
                  }"></i>
               <i class="bi"
                  [ngClass]="{
-                   'bi-caret-down-fill text-dark': sortColumn === 'prenom' && sortDirection === 'desc',
-                   'bi-caret-down text-muted': sortColumn !== 'prenom' || sortDirection !== 'desc'
+                   'bi-caret-down-fill text-dark': sortColumn === 'firstName' && sortDirection === 'desc',
+                   'bi-caret-down text-muted': sortColumn !== 'firstName' || sortDirection !== 'desc'
                  }"></i>
             </span>
           </div>
         </th>
 
-        <!-- Téléphone -->
-        <th (click)="sortData('telephone')" class="sortable-header position-relative text-start">
+        <!-- CIN -->
+        <th (click)="sortData('cin')" class="sortable-header position-relative text-start">
           <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
-            <span>Téléphone</span>
+            <span>N&deg;CIN</span>
           </div>
         </th>
 
@@ -173,7 +177,7 @@
       <tr *ngFor="let v of visitors; let i = index">
         <td>{{ v.lastName }}</td>
         <td>{{ v.firstName }}</td>
-        <td>{{ v.mobileNumber }}</td>
+        <td>{{ v.cin }}</td>
         <td>{{ v.email }}</td>
         <td>
           <div class="dropdown float-end">
