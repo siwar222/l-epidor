@@ -9,42 +9,41 @@ export class AuthService {
   private baseUrl = environment.authBackendBaseUrl;
   private tokenKey = 'auth_token';
   private userInfoKey = 'auth_user';
+  private userId = 'redirected_userId';
 
   private currentUserSubject = new BehaviorSubject<any>(this.getStoredUser());
   private tokenRefreshed?: Observable<boolean>;
 
   constructor(private http: HttpClient) { }
 
-  getAll<T>(module: string): Observable<T[]> {
-    return this.http.get<T[]>(`${this.baseUrl}/${module}`);
+  getAll(entity: string, params: any = {}): Observable<any> {
+    return this.http.get(`${this.baseUrl}/${entity}`, {
+      params
+    });
   }
-  
   public clearSession(): void {
     const userId = this.getUserId();
-
-    localStorage.removeItem(this.tokenKey);
-    localStorage.removeItem(this.userInfoKey);
-
-    this.currentUserSubject.next(null);
 
     if (userId) {
       this.centralLogout(userId);
     }
 
-    this.redirectToLogin();
+    this.finishLocalLogout();
   }
 
-  centralLogout(userId: string): void {
-    const body = { userId: userId };
+  centralLogout(userId: string): Observable<void> {
+    const body = { userId };
+    return this.http.post<void>(`${this.baseUrl}/auth/logout`, body);
+  }
 
-    this.http.post(`${this.baseUrl}/auth/logout`, body).subscribe({
-      next: () => {
-        console.log('Déconnexion réussie');
-      },
-      error: (err) => {
-        console.error('Erreur lors de la déconnexion', err);
-      }
-    });
+  private finishLocalLogout(): void {
+    localStorage.removeItem(this.tokenKey);
+    localStorage.removeItem(this.userInfoKey);
+    localStorage.removeItem(this.userId);
+
+    this.currentUserSubject.next(null);
+
+    this.redirectToLogin();
   }
 
   decodeToken(token: string): any {
@@ -95,10 +94,18 @@ export class AuthService {
     return decoded?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name'] || null;
   }
 
-  getUserRole(): string | null {
+  getUserRoles(): string[] {
     const decoded = this.decodeToken(this.getToken() || '');
-    return decoded?.['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || null;
+    const roles =
+      decoded?.['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+
+    if (!roles) {
+      return [];
+    }
+
+    return Array.isArray(roles) ? roles : [roles];
   }
+
 
   isLoggedIn(): boolean {
     return !!this.getToken() && !this.isTokenExpired();

@@ -54,11 +54,11 @@ export class SessionComponent extends ComponentService<Session> implements OnIni
 
   checkActiveSession(): void {
     this.isSessionDeactivated.set(false);
-    this.apiService.getCustom<SessionActive>(this.module + '/current-active').subscribe({
+    this.apiService.customGet<SessionActive>(this.module + '/current-active').subscribe({
       next: (response: SessionActive) => {
         this.currentActiveSession.set(response);
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Erreur lors de la vérification de la session active:', err);
       }
     });
@@ -75,7 +75,7 @@ export class SessionComponent extends ComponentService<Session> implements OnIni
   deactivateSession(sessionId: string | null): void {
     if (!sessionId) return;
 
-    this.apiService.patchCustom<void>(`${this.module}/${sessionId}/deactivate`, {}).subscribe({
+    this.apiService.customPatch<void>(`${this.module}/${sessionId}/deactivate`, {}).subscribe({
       next: () => {
         if (this.currentActiveSession() && this.currentActiveSession()!.id === sessionId) {
           const cur = { ...this.currentActiveSession()!, isActive: false, message: null };
@@ -86,7 +86,7 @@ export class SessionComponent extends ComponentService<Session> implements OnIni
           this.isSessionDeactivated.set(true);
         }
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Erreur lors de la désactivation de la session :', err);
       }
     });
@@ -95,7 +95,7 @@ export class SessionComponent extends ComponentService<Session> implements OnIni
   activateSession(sessionId: string | null): void {
     if (!sessionId) return;
 
-    this.apiService.patchCustom<void>(`${this.module}/${sessionId}/activate`, {}).subscribe({
+    this.apiService.customPatch<void>(`${this.module}/${sessionId}/activate`, {}).subscribe({
       next: () => {
         if (this.currentActiveSession() && this.currentActiveSession()!.id !== sessionId) {
           const cur = { ...this.currentActiveSession()!, isActive: false, message: null };
@@ -106,7 +106,7 @@ export class SessionComponent extends ComponentService<Session> implements OnIni
           this.isSessionDeactivated.set(false);
         }
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Erreur lors de activation de la session :', err);
       }
     });

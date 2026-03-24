@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -8,15 +8,16 @@ import { environment } from '../../environments/environment';
 })
 export class ApiService {
   private baseUrl = environment.backendBaseUrl;
-
-  constructor(private http: HttpClient) { }
+  private http = inject(HttpClient);
 
   getPaginated<T>(module: string, page: number, pageSize: number): Observable<T> {
-    return this.http.get<T>(`${this.baseUrl}/${module}?pageNumber=${page}&pageSize=${pageSize}`);
+    return this.http.get<T>(`${this.baseUrl}/${module}?PageNumber=${page}&PageSize=${pageSize}`);
   }
 
-  getAll<T>(module: string): Observable<T[]> {
-    return this.http.get<T[]>(`${this.baseUrl}/${module}`);
+  getAll(entity: string, params: any = {}): Observable<any> {
+    return this.http.get(`${this.baseUrl}/${entity}`, {
+      params
+    });
   }
 
   getById<T>(module: string, id: number): Observable<T> {
@@ -35,11 +36,32 @@ export class ApiService {
     return this.http.delete<T>(`${this.baseUrl}/${module}/${id}`);
   }
 
-  getCustom<T>(url: string): Observable<T> {
+  customGet<T>(url: string): Observable<T> {
     return this.http.get<T>(`${this.baseUrl}/${url}`);
   }
 
-  patchCustom<T>(url: string, body: any): Observable<T> {
+  customPatch<T>(url: string, body: any): Observable<T> {
     return this.http.patch<T>(`${this.baseUrl}/${url}`, body);
+  }
+
+  customPost<T>(url: string, body: any): Observable<T> {
+    return this.http.post<T>(`${this.baseUrl}/${url}`, body);
+  }
+
+  deleteWithBody<T>(url: string, body: any): Observable<T> {
+    return this.http.request<T>('delete', `${this.baseUrl}/${url}`, {
+      body,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+  }
+
+  customPostBlob(endpoint: string, body: any): Observable<Blob> {
+    return this.http.post(
+      `${this.baseUrl}/${endpoint}`,
+      body,
+      { responseType: 'blob' }
+    );
   }
 }

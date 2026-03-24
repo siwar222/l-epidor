@@ -1,75 +1,106 @@
-import { Component, OnInit, HostListener, ElementRef } from '@angular/core';
-import { Router, NavigationEnd, RouterModule } from '@angular/router';
+import { Component, HostListener, ElementRef, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
-import { environment } from '../../../../environments/environment';
+import { ExportService } from '../../../services/export.service';
+import { RoutingService } from '../../../services/routing.service';
 import { CommonModule } from '@angular/common';
-import { filter } from 'rxjs/operators';
-
+import { RoleService } from '../../../services/role.service';
 
 @Component({
   selector: 'app-content-top',
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './content-top.component.html',
-  styleUrl: './content-top.component.css'
+  styleUrl: './content-top.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ContentTopComponent implements OnInit {
-  title = "Application Gestion VISITES";
-  logoLink = "";
+export class ContentTopComponent {
+  roleService = inject(RoleService);
+  exportService = inject(ExportService);
+  routingService = inject(RoutingService);
+  private authService = inject(AuthService);
+  private router = inject(Router);
+  private el = inject(ElementRef);
+
+  title = "Application Gestion Visites";
   userName: string | null = null;
   isMenuOpen = false;
 
+  get logoLink(): string {
+    return this.routingService.logoLink();
+  }
+
   menuItems = [
-    { label: 'Accueil', path: '/', icon: 'bi-house' },
-    { label: 'Gestion Sessions', path: '/agv/session', icon: 'bi-calendar2-check' },
-    { label: 'Gestion Visiteurs', path: '/agv/visitors', icon: 'bi-people' },
-    { label: 'Types de Visites', path: '/agv/visit-types', icon: 'bi-card-list' },
-    { label: 'Gestion des Visites', path: '/agv/visit', icon: 'bi-calendar2-check' }
+    { label: 'Accueil', path: '/', icon: 'bi-house', visible: true },
+    {
+      label: 'Gestion Sessions',
+      path: '/agb/session',
+      icon: 'bi-calendar2-check',
+      visible: this.roleService.isDirectorValidator()
+    },
+    {
+      label: 'Configuration Directions',
+      path: '/agb/direction',
+      icon: 'bi-diagram-3-fill',
+      visible: this.roleService.isDirectorValidator()
+    },
+    {
+      label: 'Gestion Nature Investissement',
+      path: '/agb/investment-nature',
+      icon: 'bi-flag',
+      visible: this.roleService.isDirectorValidator()
+    },
+    {
+      label: 'Gestion Objet Investissement',
+      path: '/agb/investment-object',
+      icon: 'bi-cash',
+      visible: this.roleService.isDirectorValidator()
+    },
+    { label: 'Configuration Projets', path: '/agb/project', icon: 'bi-kanban', visible: this.roleService.isDirectorValidator() || this.roleService.isDirector() },
+    { label: 'Gestion Délégation', path: '/agb/planner', icon: 'bi-person-gear', visible: this.roleService.isDirectorValidator() || this.roleService.isDirector() },
+    { label: 'Gestion Budget CAPEX', path: '/agb/capex-budget', icon: 'bi-bank', visible: true },
+    { label: 'Gestion Budget OPEX', path: '/agb/opex-budget', icon: 'bi-bank2', visible: true },
   ];
 
+  get visibleMenuItems() {
+    return this.menuItems.filter(item => item.visible !== false);
+  }
 
-  constructor(
-    private authService: AuthService,
-    private router: Router,
-    private el: ElementRef) {
+  constructor() {
     this.userName = this.authService.getUserName();
-  }
-
-  authAppUrl = `${environment.authFrontBaseUrl}`;
-
-  ngOnInit(): void {
-    this.updateLogoLink(this.router.url);
-
-    this.router.events.pipe(
-      filter(event => event instanceof NavigationEnd)
-    ).subscribe((event: NavigationEnd) => {
-      const currentUrl = event.urlAfterRedirects.split('?')[0];
-      this.updateLogoLink(currentUrl);
-    });
-  }
-
-  private updateLogoLink(currentUrl: string) {
-    if (currentUrl.startsWith('/agv/')) {
-      this.logoLink = '';
-    } else {
-      this.logoLink = this.authAppUrl;
-    }
   }
 
   get menuRoutes(): string[] {
     return this.menuItems.map(item => item.path);
   }
 
-  logout() {
+  logout(): void {
     this.authService.clearSession();
   }
 
-  toggleMenu() {
+  toggleMenu(): void {
     this.isMenuOpen = !this.isMenuOpen;
   }
 
+  downloadExport(id: string): void {
+    this.exportService.downloadJob(id);
+  }
+
+  dismissExport(id: string): void {
+    this.exportService.dismiss(id);
+  }
+
+  navigateFromLogo(event: Event): void {
+    event.preventDefault();
+    if (this.logoLink) {
+      window.location.href = this.logoLink;
+    } else {
+      this.router.navigate(['/agb']);
+    }
+  }
+
   @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event) {
+  onDocumentClick(event: Event): void {
     const clickedInside = this.el.nativeElement.contains(event.target);
     if (!clickedInside) {
       this.isMenuOpen = false;

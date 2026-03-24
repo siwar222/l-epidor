@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { RouterModule } from '@angular/router';
-import { Role } from '../../services/role.enum';
 
 @Component({
   selector: 'app-agv',
@@ -21,14 +20,7 @@ export class AgvComponent {
 
   ngOnInit(): void {
     this.userId = this.authService.getUserId();
-    this.userRole = this.authService.getUserRole();
-  }
-
-  isAdmin(): boolean {
-    return this.userRole === Role.administrator;
-  }
-
-  isSuperAdmin(): boolean {
-    return this.userRole === Role.super_administrator;
+    const roles = this.authService.getUserRoles();
+    this.userRole = roles.length > 0 ? roles[0] : null;
   }
 }

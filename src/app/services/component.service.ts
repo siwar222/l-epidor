@@ -1,14 +1,20 @@
-import { inject, signal, computed } from '@angular/core';
+import { inject, signal, computed, OnDestroy, Directive } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService } from '../services/api.service';
 import { Location } from '@angular/common';
 import * as bootstrap from 'bootstrap';
 import { Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
+import { RoleService } from './role.service';
+import { Subscription } from 'rxjs';
 
-export abstract class ComponentService<T extends { id?: string, hasDependencies?: boolean }> {
+@Directive()
+export abstract class ComponentService<T extends { id?: string, hasDependencies?: boolean }> implements OnDestroy {
+  protected authService = inject(AuthService);
   protected apiService = inject(ApiService);
   protected location = inject(Location);
   protected router = inject(Router);
+  roleService = inject(RoleService);
 
   module!: string;
 
@@ -40,11 +46,37 @@ export abstract class ComponentService<T extends { id?: string, hasDependencies?
   deleteModal: bootstrap.Modal | null = null;
   hasDependenciesDeleteModal: bootstrap.Modal | null = null;
 
+  private subscriptions = new Subscription();
+  private timeouts: ReturnType<typeof setTimeout>[] = [];
+
   constructor() { }
 
+  ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
+    this.timeouts.forEach(timeout => clearTimeout(timeout));
+    this.timeouts = [];
+  }
+
+  protected trackSubscription(subscription: Subscription): Subscription {
+    this.subscriptions.add(subscription);
+    return subscription;
+  }
+
+  protected showMessage(message: string, duration: number = 5000): void {
+    this.successMessage.set(message);
+    const timeout = setTimeout(() => this.successMessage.set(null), duration);
+    this.timeouts.push(timeout);
+  }
+
+  protected showError(message: string, duration: number = 5000): void {
+    this.errorMessage.set(message);
+    const timeout = setTimeout(() => this.errorMessage.set(null), duration);
+    this.timeouts.push(timeout);
+  }
+
   initializeComponent() {
-      this.initModals('confirmDeleteModal', 'hasDependenciesDeleteModal');
-      this.getAll();
+    this.initModals('confirmDeleteModal', 'hasDependenciesDeleteModal');
+    this.getAll();
   }
 
   initModals(deleteId: string, dependenciesId: string) {
@@ -119,10 +151,10 @@ export abstract class ComponentService<T extends { id?: string, hasDependencies?
       ? this.apiService.create(this.module, this.item()!)
       : this.apiService.update(this.module, this.item()!.id!, this.item()!);
 
-    request$.subscribe({
+    this.trackSubscription(request$.subscribe({
       next: res => this.handleSuccess(this.isNewMode(), res ?? this.item()!),
       error: (err: HttpErrorResponse) => this.handleErrorResponse(err)
-    });
+    }));
   }
 
   handleSuccess(isNew: boolean, item: T) {
@@ -138,8 +170,7 @@ export abstract class ComponentService<T extends { id?: string, hasDependencies?
     }
     this.getAll();
     this.cancel();
-    this.successMessage.set(isNew ? 'Ajouté avec succès !' : 'Modifié avec succès !');
-    setTimeout(() => this.successMessage.set(null), 5000);
+    this.showMessage(isNew ? 'Ajouté avec succès !' : 'Modifié avec succès !');
   }
 
   clearFieldError(field: string) {
@@ -164,7 +195,7 @@ export abstract class ComponentService<T extends { id?: string, hasDependencies?
   confirmDelete() {
     const toDelete = this.itemToDelete();
     if (!toDelete) return;
-    this.apiService.delete(this.module, toDelete.id!).subscribe({
+    this.trackSubscription(this.apiService.delete(this.module, toDelete.id!).subscribe({
       next: () => {
         this.allItems.set(this.allItems().filter(i => i.id !== toDelete.id));
         this.getAll();
@@ -172,19 +203,18 @@ export abstract class ComponentService<T extends { id?: string, hasDependencies?
         this.updatePage();
         this.itemToDelete.set(null);
         this.deleteModal?.hide();
-        this.successMessage.set('Supprimé avec succès !');
-        setTimeout(() => this.successMessage.set(null), 3000);
+        this.showMessage('Supprimé avec succès !', 3000);
       },
       error: () => {
         this.deleteModal?.hide();
         this.handleError('Impossible de supprimer cet élément car il est utilisé ailleurs.');
       }
-    });
+    }));
   }
 
   getAll(): void {
     this.isLoading.set(true);
-    this.apiService.getPaginated<any>(this.module, this.page(), this.pageSize())
+    this.trackSubscription(this.apiService.getPaginated<any>(this.module, this.page(), this.pageSize())
       .subscribe({
         next: res => {
           this.allItems.set(res.items);
@@ -197,7 +227,7 @@ export abstract class ComponentService<T extends { id?: string, hasDependencies?
           console.error(err);
           this.isLoading.set(false);
         }
-      });
+      }));
   }
 
   updatePage() {
@@ -212,11 +242,24 @@ export abstract class ComponentService<T extends { id?: string, hasDependencies?
 
     if (this.sortColumn()) {
       filtered.sort((a, b) => {
-        const valA = (a as any)[this.sortColumn()] ?? '';
-        const valB = (b as any)[this.sortColumn()] ?? '';
-        return typeof valA === 'string' && typeof valB === 'string'
-          ? (this.sortDirection() === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA))
-          : 0;
+        let valA: any = (a as any)[this.sortColumn()];
+        let valB: any = (b as any)[this.sortColumn()];
+
+        if (valA == null) return 1;
+        if (valB == null) return -1;
+
+        if (typeof valA === 'number' && typeof valB === 'number') {
+          return this.sortDirection() === 'asc'
+            ? valA - valB
+            : valB - valA;
+        }
+
+        valA = String(valA).toLowerCase();
+        valB = String(valB).toLowerCase();
+
+        return this.sortDirection() === 'asc'
+          ? valA.localeCompare(valB)
+          : valB.localeCompare(valA);
       });
     }
 

@@ -4,7 +4,7 @@
       <button class="btn btn-outline-light me-3 opacity-50 rounded" (click)="toggleMenu()">
         <i class="bi " [ngClass]="isMenuOpen ? 'bi-x-lg' : 'bi-grid-3x3-gap-fill'" style="font-size: 25px;"></i>
       </button>
-      <a class="navbar-brand" [href]="logoLink">
+      <a class="navbar-brand" (click)="navigateFromLogo($event)" style="cursor: pointer;">
         <img src="assets/images/logo-epi-dor.png" width="80" class="d-inline-block align-middle" alt="Logo Epi-Dor" />
       </a>
       <a class="navbar-brand text-uppercase">{{ title }}</a>
@@ -16,20 +16,95 @@
         </ul>
         <ul class="nav nav-pills nav-fill">
           <li class="nav-item dropdown disabled opacity-100">
-            <a class="nav-link dropdown-toggle text-dark rounded" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-bell" style="font-size: 30px; color: white;">
-              </i>
+            <a class="nav-link dropdown-toggle text-dark rounded position-relative" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-bell" style="font-size: 30px; color: white;"></i>
+              @if (exportService.exports().length === 0) {
+                <span class="position-absolute top-0 start-10 badge rounded-pill bg-success">
+                  <i class="bi bi-check"></i>
+                </span>
+              } @else {
+                <span class="position-absolute top-0 start-10 badge rounded-pill bg-warning">
+                  {{ exportService.exports().length }}
+                </span>
+              }
             </a>
-            <span class="position-absolute top-0 start-10 badge rounded-pill bg-danger d-none" id="there_is_today_event_notification">
-            </span>
-            <span class="position-absolute top-0 start-10 badge rounded-pill bg-success" id="there_is_not_today_event_notification">
-              <i class="bi bi-check"></i>
-            </span>
-            <ul class="dropdown-menu dropdown-menu-end m-2 d-none" id="today_event_notification">
+            <ul class="dropdown-menu dropdown-menu-end m-2" [class.d-none]="exportService.exports().length === 0" id="today_event_notification">
+              <!-- Exports Section -->
+              @if (exportService.exports().length > 0) {
+                <li class="border-bottom">
+                  <span class="dropdown-item fw-bold">
+                    <i class="bi bi-download me-2"></i>Téléchargements
+                  </span>
+                </li>
+                @for (job of exportService.exports(); track job.id) {
+                  <li class="border-bottom pt-2 pb-2">
+                    <div class="d-flex align-items-center justify-content-between ps-3 pe-2">
+                      <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+                        @switch (job.status) {
+                          @case ('queued') {
+                            <i class="bi bi-download text-primary"></i>
+                          }
+                          @case ('pending') {
+                            <i class="bi bi-hourglass-split text-warning"></i>
+                          }
+                          @case ('done') {
+                            <i class="bi bi-check-circle text-success"></i>
+                          }
+                          @case ('error') {
+                            <i class="bi bi-x-circle text-danger"></i>
+                          }
+                        }
+                        <div class="min-w-0">
+                          <div class="text-truncate small">{{ job.filename }}</div>
+                          <div class="text-muted text-truncate" style="font-size: 0.75rem;">{{ job.createdAt | date: 'short' }}</div>
+                        </div>
+                      </div>
+                      <div class="d-flex gap-1 ms-2">
+                        @if (job.status === 'queued') {
+                          <button
+                            class="btn btn-sm btn-link text-primary"
+                            (click)="downloadExport(job.id)"
+                            title="Lancer le téléchargement"
+                            style="padding: 0; font-size: 1rem;">
+                            <i class="bi bi-download"></i>
+                          </button>
+                        }
+                        @if (job.status === 'error') {
+                          <button
+                            class="btn btn-sm btn-link text-warning"
+                            (click)="downloadExport(job.id)"
+                            title="Réessayer"
+                            style="padding: 0; font-size: 1rem;">
+                            <i class="bi bi-arrow-repeat"></i>
+                          </button>
+                        }
+                        @if (job.status === 'done') {
+                          <button
+                            class="btn btn-sm btn-link text-primary"
+                            (click)="downloadExport(job.id)"
+                            title="Retélécharger"
+                            style="padding: 0; font-size: 1rem;">
+                            <i class="bi bi-arrow-repeat"></i>
+                          </button>
+                        }
+                        <button
+                          class="btn btn-sm btn-link text-danger"
+                          (click)="dismissExport(job.id)"
+                          title="Supprimer"
+                          style="padding: 0; font-size: 1rem;">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                }
+              }
+
+              <!-- Other Notifications - Commented out
               <li class="border-bottom">
                 <span class="dropdown-item">
-                  <!--Ajourd'hui le @DateTime.Today!.ToString("dd/MM/yyyy").
-              <p>Vous avez actuellment des formulaires non traités.</p>-->
+                  Ajourd'hui le @DateTime.Today!.ToString("dd/MM/yyyy").
+                  <p>Vous avez actuellment des formulaires non traités.</p>
                 </span>
               </li>
               <a class="text-decoration-none" href="#">
@@ -56,6 +131,7 @@
                 Tâche(s)
               </li>
               </a>
+              -->
             </ul>
           </li>
 
@@ -83,7 +159,7 @@
 
   <div class="sidebar" [class.open]="isMenuOpen">
     <ul class="list-group list-group-flush">
-      <li *ngFor="let item of menuItems" class="list-group-item bg-transparent text-white border-0">
+      <li *ngFor="let item of visibleMenuItems" class="list-group-item bg-transparent text-white border-0">
         <a [routerLink]="item.path"
            routerLinkActive="active"
            [routerLinkActiveOptions]="{ exact: true }"
