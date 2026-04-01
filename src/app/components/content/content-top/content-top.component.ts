@@ -36,28 +36,28 @@ export class ContentTopComponent {
       label: 'Gestion Sessions',
       path: '/agb/session',
       icon: 'bi-calendar2-check',
-      visible: this.roleService.isDirectorValidator()
+      visible: this.roleService.isAdministrator()
     },
     {
       label: 'Configuration Directions',
       path: '/agb/direction',
       icon: 'bi-diagram-3-fill',
-      visible: this.roleService.isDirectorValidator()
+      visible: this.roleService.isAdministrator()
     },
     {
       label: 'Gestion Nature Investissement',
       path: '/agb/investment-nature',
       icon: 'bi-flag',
-      visible: this.roleService.isDirectorValidator()
+      visible: this.roleService.isAdministrator()
     },
     {
       label: 'Gestion Objet Investissement',
       path: '/agb/investment-object',
       icon: 'bi-cash',
-      visible: this.roleService.isDirectorValidator()
+      visible: this.roleService.isAdministrator()
     },
-    { label: 'Configuration Projets', path: '/agb/project', icon: 'bi-kanban', visible: this.roleService.isDirectorValidator() || this.roleService.isDirector() },
-    { label: 'Gestion Délégation', path: '/agb/planner', icon: 'bi-person-gear', visible: this.roleService.isDirectorValidator() || this.roleService.isDirector() },
+    { label: 'Configuration Projets', path: '/agb/project', icon: 'bi-kanban', visible: this.roleService.isAdministrator() || this.roleService.isDirector() },
+    { label: 'Gestion Délégation', path: '/agb/planner', icon: 'bi-person-gear', visible: this.roleService.isAdministrator() || this.roleService.isDirector() },
     { label: 'Gestion Budget CAPEX', path: '/agb/capex-budget', icon: 'bi-bank', visible: true },
     { label: 'Gestion Budget OPEX', path: '/agb/opex-budget', icon: 'bi-bank2', visible: true },
   ];
@@ -95,7 +95,7 @@ export class ContentTopComponent {
     if (this.logoLink) {
       window.location.href = this.logoLink;
     } else {
-      this.router.navigate(['/agb']);
+      this.router.navigate(['/agv']);
     }
   }
 

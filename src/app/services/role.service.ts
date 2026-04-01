@@ -7,59 +7,39 @@ export class RoleService {
 
   private authService = inject(AuthService);
 
-  userRoles = computed<Role[]>(() => {
-    return (this.authService.getUserRoles() ?? []) as Role[];
+  userRoles = computed<string[]>(() => {
+    return (this.authService.getUserRoles() ?? []).map(r => r.toLowerCase());
   });
 
   hasRole(role: Role): boolean {
-    return this.userRoles().includes(role);
+    return this.userRoles().includes(role.toLowerCase());
   }
 
-  isPlanner(): boolean {
-    return this.hasRole(Role.planner);
-  }
-
-  isValidator(): boolean {
-    return this.hasRole(Role.validator);
-  }
-
-  isDirectorValidator(): boolean {
-    return this.hasRole(Role.director_validator);
-  }
-
-  isDirector(): boolean {
-    return this.hasRole(Role.director);
-  }
-
-  isViewer(): boolean {
-    return this.hasRole(Role.viewer);
+  isSuperAdmin(): boolean {
+    return this.hasRole(Role.super_admin);
   }
 
   isAdministrator(): boolean {
     return this.hasRole(Role.administrator);
   }
 
-  isSuperAdmin(): boolean {
-    const roles = this.userRoles();
-    if (!roles || roles.length === 0) return true;
-
-    return !this.standardRoles.some(r => roles.includes(r));
+  isDirector(): boolean {
+    return this.hasRole(Role.director);
   }
 
-  private readonly standardRoles: Role[] = [
-    Role.administrator,
-    Role.director,
-    Role.planner,
-    Role.director_validator,
-    Role.validator,
-    Role.viewer
-  ];
+  isSecurityGuard(): boolean {
+    return this.hasRole(Role.security_guard);
+  }
+
+  isManager(): boolean {
+    return this.hasRole(Role.Manager);
+  }
+
+  isSecurityManager(): boolean {
+    return this.hasRole(Role.Security_Manager);
+  }
 
   hasNoRole(): boolean {
-    return !this.isPlanner()
-        && !this.isDirector()
-        && !this.isDirectorValidator()
-        && !this.isValidator()
-        && !this.isViewer();
+    return !Object.values(Role).some(r => this.hasRole(r as Role));
   }
 }

@@ -53,22 +53,22 @@
 
         <!-- Responsable -->
         <div class="col-md-4 mb-3">
-          <label for="employeeId" class="form-label">Responsable <span class="text-danger">*</span></label>
+          <label for="managerId" class="form-label">Responsable <span class="text-danger">*</span></label>
           <select
-            id="employeeId"
+            id="managerId"
             class="form-select"
-            [(ngModel)]="newVisit.employeeId"
-            (ngModelChange)="onEmployeeChange($event)"
-            name="employeeId"
+            [(ngModel)]="newVisit.managerId"
+            (ngModelChange)="onManagerChange($event)"
+            name="managerId"
             required
             [disabled]="!newVisit.directionId">
             <option [ngValue]="null" disabled>
               {{ !newVisit.directionId ? 'Choisir d\'abord une direction' : 'Choisir un responsable' }}
             </option>
-            <option *ngFor="let e of filteredEmployees" [ngValue]="e.id">{{ e.lastName }} {{ e.firstName }}</option>
+            <option *ngFor="let e of filteredManagers" [ngValue]="e.id">{{ e.lastName }} {{ e.firstName }}</option>
           </select>
-          <small class="text-muted" *ngIf="newVisit.directionId && filteredEmployees.length === 0">
-            Aucun employé dans cette direction
+          <small class="text-muted" *ngIf="newVisit.directionId && filteredManagers.length === 0">
+            Aucun responsable dans cette direction
           </small>
         </div>
 
@@ -196,12 +196,12 @@
           </div>
         </th>
 
-        <th (click)="sortData('employeeName')" class="sortable-header position-relative text-start">
+        <th (click)="sortData('managerName')" class="sortable-header position-relative text-start">
           <div class="d-flex justify-content-between align-items-center" style="cursor: pointer">
             <span>Responsable</span>
             <span class="d-flex flex-column gap-0" style="line-height: 1;">
-              <i class="bi" [ngClass]="{'bi-caret-up-fill text-dark': sortColumn === 'employeeName' && sortDirection === 'asc', 'bi-caret-up text-muted': sortColumn !== 'employeeName' || sortDirection !== 'asc'}"></i>
-              <i class="bi" [ngClass]="{'bi-caret-down-fill text-dark': sortColumn === 'employeeName' && sortDirection === 'desc', 'bi-caret-down text-muted': sortColumn !== 'employeeName' || sortDirection !== 'desc'}"></i>
+              <i class="bi" [ngClass]="{'bi-caret-up-fill text-dark': sortColumn === 'managerName' && sortDirection === 'asc', 'bi-caret-up text-muted': sortColumn !== 'managerName' || sortDirection !== 'asc'}"></i>
+              <i class="bi" [ngClass]="{'bi-caret-down-fill text-dark': sortColumn === 'managerName' && sortDirection === 'desc', 'bi-caret-down text-muted': sortColumn !== 'managerName' || sortDirection !== 'desc'}"></i>
             </span>
           </div>
         </th>
@@ -232,7 +232,7 @@
         <td>{{ v.visitorName || 'Non spécifié' }}</td>
         <td>{{ v.visitName || 'Non spécifiée' }}</td>
         <td>{{ v.directionName || 'Non spécifiée' }}</td>
-        <td>{{ v.employeeName || '-' }}</td>
+        <td>{{ v.managerName || '-' }}</td>
         <td>{{ v.description || '-' }}</td>
         <td>
           <div class="dropdown float-end">

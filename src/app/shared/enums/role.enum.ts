@@ -1,9 +1,8 @@
 export enum Role {
   super_admin = 'super_admin',
-  administrator = 'administrator',
-  director = 'director',
-  planner = 'planner',
-  director_validator = 'director_validator',
-  validator = 'validator',
-  viewer = 'viewer'
+  administrator = 'admin',
+  director = 'directeur',
+  security_guard = 'agent_de_gardiennage',
+  Manager = 'responsable',
+  Security_Manager = 'responsable_suret',
 }

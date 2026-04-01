@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { RouterModule } from '@angular/router';
+import{RoleService } from '../../services/role.service';
 
 @Component({
   selector: 'app-agv',
@@ -12,6 +13,7 @@ import { RouterModule } from '@angular/router';
   imports: [RouterModule, CommonModule]
 })
 export class AgvComponent {
+  roleService = inject (RoleService);
 
   userId: string | null = null;
   userRole: string | null = null;

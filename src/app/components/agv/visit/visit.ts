@@ -19,8 +19,8 @@ export interface Visit {
   visitorName?: string;
   VisitTypeId: string | number | null;
   visitName?: string;
-  employeeId: string | null;
-  employeeName?: string;
+  managerId: string | null;
+  managerName?: string;
   description?: string;
 }
 
@@ -38,15 +38,15 @@ export class VisitComponent implements OnInit {
   newVisit: Visit = {
     day: '', time: '',
     startPlanned: '', startActual: '', endPlanned: '', endActual: '',
-    directionId: null, visitorId: null, VisitTypeId: null, employeeId: null, description: ''
+    directionId: null, visitorId: null, VisitTypeId: null, managerId: null, description: ''
   };
   visitToDelete: Visit | null = null;
 
   directions: { id: string; name: string }[] = [];
   visitors: { id: string | number; lastName: string; firstName: string }[] = [];
   visitTypes: { id: string | number; name: string }[] = [];
-  allEmployees: { id: string; firstName: string; lastName: string; directionId: string }[] = [];
-  filteredEmployees: { id: string; firstName: string; lastName: string }[] = [];
+  allManagers: { id: string; firstName: string; lastName: string; directionId: string }[] = [];
+  filteredManagers: { id: string; firstName: string; lastName: string }[] = [];
   editingIndex: number | null = null;
 
   page: number = 1;
@@ -67,7 +67,7 @@ export class VisitComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadDirections();
-    this.loadEmployees();
+    this.loadManagers();
     this.loadVisitors();
     this.loadVisitTypes();
     setTimeout(() => {
@@ -88,18 +88,18 @@ export class VisitComponent implements OnInit {
     });
   }
 
-  loadEmployees(): void {
+  loadManagers(): void {
     this.authService.getAll('users').subscribe({
       next: (res: any) => {
         const items = Array.isArray(res.items) ? res.items : (Array.isArray(res) ? res : []);
-        this.allEmployees = items.map((u: any) => ({
+        this.allManagers = items.map((u: any) => ({
           id: String(u.id || u.Id || ''),
           firstName: u.firstName || u.FirstName || '',
           lastName: u.lastName || u.LastName || '',
           directionId: String(u.directionId || u.DirectionId || '')
         }));
       },
-      error: (err) => { console.error('Erreur employés:', err); this.allEmployees = []; }
+      error: (err) => { console.error('Erreur managers:', err); this.allManagers = []; }
     });
   }
 
@@ -157,12 +157,12 @@ export class VisitComponent implements OnInit {
     const visitorId = v.visitorId || v.VisitorId || null;
     const directionId = v.directionId || v.DirectionId || null;
     const visitTypeId = v.visitTypeId || v.VisitTypeId || null;
-    const employeeId = v.employeeId || v.EmployeeId || null;
+    const employeeId = v.managerId || v.ManagerId || null;
 
     const visitorFromList = this.visitors.find(vis => String(vis.id || '').toLowerCase().trim() === String(visitorId || '').toLowerCase().trim());
     const directionFromList = this.directions.find(d => String(d.id || '').toLowerCase().trim() === String(directionId || '').toLowerCase().trim());
     const visitTypeFromList = this.visitTypes.find(vt => String(vt.id || '').toLowerCase().trim() === String(visitTypeId || '').toLowerCase().trim());
-    const employeeFromList = this.allEmployees.find(e => String(e.id || '').toLowerCase().trim() === String(employeeId || '').toLowerCase().trim());
+    const managerFromList = this.allManagers.find(e => String(e.id || '').toLowerCase().trim() === String(employeeId || '').toLowerCase().trim());
 
     return {
       id: v.id || v.Id || '',
@@ -177,8 +177,8 @@ export class VisitComponent implements OnInit {
       visitorName: v.visitorName || v.VisitorName || (visitorFromList ? `${visitorFromList.lastName} ${visitorFromList.firstName}` : 'Non spécifié'),
       VisitTypeId: visitTypeId,
       visitName: v.visitTypeName || v.VisitTypeName || (visitTypeFromList ? visitTypeFromList.name : 'Non spécifiée'),
-      employeeId: employeeId ? String(employeeId) : null,
-      employeeName: v.employeeName || v.EmployeeName || (employeeFromList ? `${employeeFromList.lastName} ${employeeFromList.firstName}` : ''),
+      managerId: employeeId ? String(employeeId) : null,
+      managerName: v.managerName || v.ManagerName || (managerFromList ? `${managerFromList.lastName} ${managerFromList.firstName}` : ''),
       description: v.description || v.Description || ''
     };
   }
@@ -247,7 +247,7 @@ export class VisitComponent implements OnInit {
           (v.visitorName?.toLowerCase().includes(query) ?? false) ||
           (v.visitName?.toLowerCase().includes(query) ?? false) ||
           (v.directionName?.toLowerCase().includes(query) ?? false) ||
-          (v.employeeName?.toLowerCase().includes(query) ?? false) ||
+          (v.managerName?.toLowerCase().includes(query) ?? false) ||
           (v.startPlanned?.toLowerCase().includes(query) ?? false) ||
           (v.endPlanned?.toLowerCase().includes(query) ?? false)
         )
@@ -275,7 +275,7 @@ export class VisitComponent implements OnInit {
         case 'visitorName':  return (v.visitorName  || '').toLowerCase();
         case 'visitName':    return (v.visitName    || '').toLowerCase();
         case 'directionName':return (v.directionName|| '').toLowerCase();
-        case 'employeeName': return (v.employeeName || '').toLowerCase();
+        case 'managerName': return (v.managerName || '').toLowerCase();
         default: return '';
       }
     };
@@ -294,7 +294,7 @@ export class VisitComponent implements OnInit {
     if (!this.newVisit.visitorId) missingFields.push('Visiteur');
     if (!this.newVisit.VisitTypeId) missingFields.push('Visite');
     if (!this.newVisit.directionId) missingFields.push('Direction');
-    if (!this.newVisit.employeeId) missingFields.push('Employé');
+    if (!this.newVisit.managerId) missingFields.push('Responsable');
     if (!this.newVisit.startPlanned?.trim()) missingFields.push('Date début planifié');
     if (!this.newVisit.endPlanned?.trim()) missingFields.push('Date fin planifié');
 
@@ -322,7 +322,7 @@ export class VisitComponent implements OnInit {
       DirectionId: String(v.directionId),
       VisitorId: String(v.visitorId),
       VisitTypeId: String(v.VisitTypeId),
-      EmployeeId: v.employeeId ? String(v.employeeId) : null, 
+      ManagerId: v.managerId ? String(v.managerId) : null, 
       Description: v.description || ''
     };
   }
@@ -331,9 +331,9 @@ export class VisitComponent implements OnInit {
     this.newVisit = {
       day: '', time: '',
       startPlanned: '', startActual: '', endPlanned: '', endActual: '',
-      directionId: null, visitorId: null, VisitTypeId: null, employeeId: null, description: ''
+      directionId: null, visitorId: null, VisitTypeId: null, managerId: null, description: ''
     };
-    this.filteredEmployees = [];
+    this.filteredManagers = [];
   }
 
   cancelEdit(): void {
@@ -361,7 +361,7 @@ export class VisitComponent implements OnInit {
     this.isNew = false;
     this.editingIndex = index;
     if (this.newVisit.directionId) {
-      this.filteredEmployees = this.allEmployees.filter(
+      this.filteredManagers = this.allManagers.filter(
         e => e.directionId === String(this.newVisit.directionId).trim()
       );
     }
@@ -394,18 +394,18 @@ export class VisitComponent implements OnInit {
 
   onDirectionChange(value: any): void {
     this.newVisit.directionId = value != null ? String(value).trim() : null;
-    this.newVisit.employeeId = null;
+    this.newVisit.managerId = null;
     if (value) {
-      this.filteredEmployees = this.allEmployees.filter(
+      this.filteredManagers = this.allManagers.filter(
         e => e.directionId === String(value).trim()
       );
     } else {
-      this.filteredEmployees = [];
+      this.filteredManagers = [];
     }
   }
 
-  onEmployeeChange(value: any): void {
-    this.newVisit.employeeId = value != null ? String(value).trim() : null;
+  onManagerChange(value: any): void {
+    this.newVisit.managerId = value != null ? String(value).trim() : null;
   }
 
   onSubmit(): void {
